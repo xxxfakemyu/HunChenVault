@@ -8,6 +8,22 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var hint: String?
+    @State private var prompt: CategoryPrompt?
+    @State private var promptText = ""
+    @State private var deleteID: String?
+
+    private enum CategoryPrompt {
+        case create
+        case rename(String)
+    }
+
+    private var promptTitle: String {
+        switch prompt {
+        case .rename: return "改分类名"
+        case .create: return "新建分类"
+        case .none: return "分类"
+        }
+    }
 
     private var fontTypes: [UTType] {
         var types: [UTType] = []
@@ -24,6 +40,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     header
                     backgroundSection
+                    categorySection
                     fontSection
                     maintenanceSection
                 }
@@ -44,6 +61,21 @@ struct SettingsView: View {
             }
         }
         .animation(.easeInOut(duration: 0.16), value: hint)
+        .alert(promptTitle, isPresented: Binding(
+            get: { prompt != nil },
+            set: { if !$0 { prompt = nil } }
+        )) {
+            TextField("分类名字", text: $promptText)
+            Button("取消", role: .cancel) { prompt = nil }
+            Button("好") { commitPrompt() }
+        }
+        .confirmationDialog("删掉这个分类？", isPresented: Binding(
+            get: { deleteID != nil },
+            set: { if !$0 { deleteID = nil } }
+        ), titleVisibility: .visible) {
+            Button("删掉，里面的东西移到「其他」", role: .destructive) { commitDelete() }
+            Button("取消", role: .cancel) { deleteID = nil }
+        }
     }
 
     private var header: some View {
@@ -128,6 +160,84 @@ struct SettingsView: View {
                       text: String(format: "%.0f%%", settings.dim * 100))
             sliderRow("模糊", value: $settings.blur, range: 0...20,
                       text: String(format: "%.0f", settings.blur))
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+    }
+
+    // MARK: - 分类
+
+    private var categorySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionTitle("分类")
+
+            ForEach(store.categories) { cat in
+                HStack(spacing: 8) {
+                    Image(systemName: cat.symbol)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Palette.sub)
+                        .frame(width: 16)
+
+                    Text(cat.name)
+                        .font(vFont(14, cat.builtin ? .medium : .semibold))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+
+                    Spacer(minLength: 4)
+
+                    Text("\(store.count(of: cat.id)) 件")
+                        .font(vFont(11))
+                        .foregroundStyle(Palette.sub)
+
+                    Button {
+                        promptText = cat.name
+                        prompt = .rename(cat.id)
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.sub)
+                            .frame(width: 28, height: 28)
+                            .background(Circle().fill(Palette.cardLift))
+                    }
+                    .buttonStyle(.plain)
+
+                    if !cat.builtin {
+                        Button {
+                            deleteID = cat.id
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Palette.danger)
+                                .frame(width: 28, height: 28)
+                                .background(Circle().fill(Palette.cardLift))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 46)
+                .background(RoundedRectangle(cornerRadius: 11).fill(Palette.cardLift))
+            }
+
+            Button {
+                promptText = ""
+                prompt = .create
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus")
+                    Text("新建分类")
+                }
+                .font(vFont(13, .medium))
+                .foregroundStyle(Palette.accent)
+                .frame(maxWidth: .infinity)
+                .frame(height: 42)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Palette.cardLift))
+            }
+            .buttonStyle(.plain)
+
+            Text("内置五类只能改名，自定义分类可以删；删的时候里面的东西会挪到「其他」。")
+                .font(vFont(10.5))
+                .foregroundStyle(Palette.sub.opacity(0.75))
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
@@ -270,7 +380,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
 
-            Text("昏沉匣 0.2.0 · HunChen")
+            Text("昏沉匣 0.3.0 · HunChen")
                 .font(vFont(11))
                 .foregroundStyle(Palette.sub.opacity(0.7))
                 .padding(.top, 2)
@@ -299,6 +409,33 @@ struct SettingsView: View {
             Slider(value: value, in: range)
                 .tint(Palette.accent)
         }
+    }
+
+    private func commitPrompt() {
+        defer { prompt = nil }
+        switch prompt {
+        case .create:
+            if let cat = store.addCategory(promptText) {
+                store.selectedCategory = cat.id
+                flash("已建「\(cat.name)」")
+            } else {
+                flash("名字不能空着")
+            }
+        case .rename(let id):
+            store.renameCategory(id, to: promptText)
+            flash("名字改了")
+        case .none:
+            break
+        }
+    }
+
+    private func commitDelete() {
+        guard let id = deleteID else { return }
+        let count = store.count(of: id)
+        if store.selectedCategory == id { store.selectedCategory = nil }
+        store.deleteCategory(id)
+        deleteID = nil
+        flash(count > 0 ? "\(count) 件已移到「其他」" : "已删掉")
     }
 
     private func flash(_ text: String) {

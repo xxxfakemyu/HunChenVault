@@ -18,8 +18,13 @@ struct DetailView: View {
     @State private var noteText = ""
     @State private var hint: String?
 
-    private var isMusic: Bool { item.kind == .music }
-    private var isWallpaper: Bool { item.kind == .wallpaper }
+    /// 移动分类后原 item 会过期，这里跟着 store 走
+    private var current: VaultItem {
+        store.items.first { $0.id == item.id } ?? item
+    }
+
+    private var isMusic: Bool { current.isAudio }
+    private var isWallpaper: Bool { current.isImage }
 
     var body: some View {
         ZStack {
@@ -28,6 +33,7 @@ struct DetailView: View {
                 VStack(spacing: 18) {
                     topCard
                     actionRow
+                    categoryCard
                     infoCard
                     tagCard
                     noteCard
@@ -45,7 +51,7 @@ struct DetailView: View {
             newName = item.title
         }
         .sheet(isPresented: $showShare) {
-            ShareSheet(items: [item.fileURL])
+            ShareSheet(items: [current.fileURL])
         }
         .alert("改名", isPresented: $showRename) {
             TextField("新名字", text: $newName)
@@ -65,13 +71,13 @@ struct DetailView: View {
 
     private var topCard: some View {
         HStack(alignment: .top, spacing: 14) {
-            VaultCover(item: item, size: 86, corner: 14)
+            VaultCover(item: current, size: 86, corner: 14, symbol: store.symbol(of: current.category))
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.title)
                     .font(vFont(17, .semibold))
                     .foregroundStyle(Palette.text)
                     .lineLimit(3)
-                Text(item.kind.title + " · " + item.ext.uppercased())
+                Text(store.name(of: current.category) + " · " + current.ext.uppercased())
                     .font(vFont(12))
                     .foregroundStyle(Palette.sub)
                 if !item.tags.isEmpty {
@@ -101,7 +107,7 @@ struct DetailView: View {
                 primaryButton("存到相册", symbol: "square.and.arrow.down") {
                     saveToPhotos()
                 }
-            } else if item.kind == .package {
+            } else if current.isPackage {
                 primaryButton("发送到全能签", symbol: "shippingbox") {
                     showShare = true
                 }
@@ -117,6 +123,42 @@ struct DetailView: View {
                 showRename = true
             }
         }
+    }
+
+    private var categoryCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("分类")
+                .font(vFont(12))
+                .foregroundStyle(Palette.sub)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(store.categories) { cat in
+                        let on = cat.id == current.category
+                        Button {
+                            store.move(item, to: cat.id)
+                            showHint(on ? "已经在这一类了" : "已移到「\(cat.name)」")
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: on ? "checkmark" : cat.symbol)
+                                    .font(.system(size: 10, weight: .semibold))
+                                Text(cat.name)
+                                    .font(vFont(12, on ? .semibold : .regular))
+                            }
+                            .foregroundStyle(on ? Palette.bg : Palette.text)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(
+                                Capsule().fill(on ? Palette.accent : Palette.bgLift)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 1)
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
     }
 
     private func primaryButton(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
@@ -162,7 +204,7 @@ struct DetailView: View {
                 infoRow("指纹", item.digest)
             }
             infoRow("加入", item.addedAt.formatted(date: .abbreviated, time: .shortened))
-            infoRow("位置", item.path, mono: true)
+            infoRow("位置", current.path, mono: true)
         }
         .padding(.horizontal, 14)
         .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
@@ -267,7 +309,7 @@ struct DetailView: View {
     }
 
     private func saveToPhotos() {
-        guard let img = UIImage(contentsOfFile: item.fileURL.path) else {
+        guard let img = UIImage(contentsOfFile: current.fileURL.path) else {
             showHint("这张读不出来")
             return
         }

@@ -3,10 +3,11 @@ import UIKit
 
 struct VaultCell: View {
     let item: VaultItem
+    var symbol: String = "doc"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            FlexibleCover(item: item)
+            FlexibleCover(item: item, symbol: symbol)
             Text(item.title)
                 .font(vFont(12.5, .medium))
                 .foregroundStyle(Palette.text)
@@ -23,10 +24,11 @@ struct VaultCell: View {
 
 struct FlexibleCover: View {
     let item: VaultItem
+    var symbol: String = "doc"
 
     var body: some View {
         ZStack {
-            if item.kind == .wallpaper,
+            if item.isImage,
                let img = UIImage(contentsOfFile: item.fileURL.path) {
                 Color.clear
                     .aspectRatio(1, contentMode: .fit)
@@ -56,7 +58,7 @@ struct FlexibleCover: View {
                     )
                     .aspectRatio(1, contentMode: .fit)
                     .overlay(
-                        Image(systemName: item.kind.symbol)
+                        Image(systemName: symbol)
                             .font(.system(size: 24, weight: .light))
                             .foregroundStyle(Palette.accent.opacity(0.85))
                     )

@@ -28,6 +28,7 @@ struct RootView: View {
     @State private var showSearch = false
     @State private var route: RootRoute?
     @State private var toast: String?
+    @State private var pendingCategory: String?
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -63,6 +64,7 @@ struct RootView: View {
             case .player:
                 PlayerView()
                     .environmentObject(player)
+                    .environmentObject(store)
             case .settings:
                 SettingsView()
                     .environmentObject(settings)
@@ -70,7 +72,9 @@ struct RootView: View {
             case .picker:
                 DocumentPicker { urls in
                     route = nil
-                    store.importFiles(urls)
+                    let target = pendingCategory
+                    pendingCategory = nil
+                    store.importFiles(urls, into: target)
                 }
                 .ignoresSafeArea()
             case .detail(let item):
@@ -125,6 +129,7 @@ struct RootView: View {
                 route = .settings
             }
             IconButton(symbol: "plus", tint: Palette.accent) {
+                pendingCategory = store.selectedCategory
                 route = .picker
             }
         }
@@ -161,16 +166,16 @@ struct RootView: View {
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                VaultChip(text: "全部", selected: store.selectedKind == nil, count: store.items.count) {
-                    store.selectedKind = nil
+                VaultChip(text: "全部", selected: store.selectedCategory == nil, count: store.items.count) {
+                    store.selectedCategory = nil
                 }
-                ForEach(VaultKind.allCases) { kind in
+                ForEach(store.categories) { cat in
                     VaultChip(
-                        text: kind.title,
-                        selected: store.selectedKind == kind,
-                        count: store.count(of: kind)
+                        text: cat.name,
+                        selected: store.selectedCategory == cat.id,
+                        count: store.count(of: cat.id)
                     ) {
-                        store.selectedKind = kind
+                        store.selectedCategory = cat.id
                     }
                 }
             }
@@ -192,12 +197,30 @@ struct RootView: View {
                     spacing: 16
                 ) {
                     ForEach(store.filtered) { item in
-                        VaultCell(item: item)
+                        VaultCell(item: item, symbol: store.symbol(of: item.category))
+                            .contentShape(Rectangle())
                             .onTapGesture { route = .detail(item) }
                             .contextMenu {
                                 Button {
                                     route = .detail(item)
                                 } label: { Label("详情", systemImage: "info.circle") }
+
+                                Menu {
+                                    ForEach(store.categories) { cat in
+                                        Button {
+                                            store.move(item, to: cat.id)
+                                        } label: {
+                                            if cat.id == item.category {
+                                                Label("\(cat.name)（当前）", systemImage: "checkmark")
+                                            } else {
+                                                Label(cat.name, systemImage: cat.symbol)
+                                            }
+                                        }
+                                    }
+                                } label: {
+                                    Label("移到分类", systemImage: "folder")
+                                }
+
                                 Button(role: .destructive) {
                                     store.delete(item)
                                 } label: { Label("删除", systemImage: "trash") }
@@ -233,7 +256,7 @@ struct RootView: View {
     private var miniPlayer: some View {
         if let item = player.current {
             HStack(spacing: 12) {
-                VaultCover(item: item, size: 38, corner: 8)
+                VaultCover(item: item, size: 38, corner: 8, symbol: store.symbol(of: item.category))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.title)
                         .font(vFont(13, .medium))
@@ -323,10 +346,11 @@ struct VaultCover: View {
     let item: VaultItem
     var size: CGFloat
     var corner: CGFloat = 12
+    var symbol: String = "doc"
 
     var body: some View {
         ZStack {
-            if item.kind == .wallpaper,
+            if item.isImage,
                let img = UIImage(contentsOfFile: item.fileURL.path) {
                 Image(uiImage: img)
                     .resizable()
@@ -341,7 +365,7 @@ struct VaultCover: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                Image(systemName: item.kind.symbol)
+                Image(systemName: symbol)
                     .font(.system(size: size * 0.32, weight: .light))
                     .foregroundStyle(Palette.accent.opacity(0.85))
             }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PlayerView: View {
     @EnvironmentObject private var player: AudioEngine
+    @EnvironmentObject private var store: VaultStore
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -36,7 +37,7 @@ struct PlayerView: View {
                             .foregroundStyle(Palette.text)
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
-                        Text("\(item.kind.title) · \(item.sizeText)")
+                        Text("\(store.name(of: item.category)) · \(item.sizeText)")
                             .font(vFont(12))
                             .foregroundStyle(Palette.sub)
                     }

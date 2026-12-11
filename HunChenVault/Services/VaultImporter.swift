@@ -21,20 +21,21 @@ struct VaultImporter {
     }
 
     /// 把外部文件搬进匣子，返回落库条目（不含封面，封面稍后异步补）
-    static func ingest(url: URL, kind requested: VaultKind? = nil) async -> VaultItem? {
+    /// categoryID 决定落在哪个分类，folder 是它的相对目录（内置是 Music，自定义是 Custom/xxx）
+    static func ingest(url: URL, categoryID: String, folder folderRel: String) async -> VaultItem? {
         let fm = FileManager.default
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
         var ext = url.pathExtension.lowercased()
         if ext.isEmpty { ext = "bin" }
-        let kind = requested ?? VaultKind.detect(ext)
+        let kind = VaultKind.detect(ext)
 
         let digest = digest(of: url)
         let size = (try? fm.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
 
         // 落地目录 + 去重命名
-        let folder = VaultPaths.vault.appendingPathComponent(kind.folder, isDirectory: true)
+        let folder = VaultPaths.vault.appendingPathComponent(folderRel, isDirectory: true)
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
 
         var base = url.deletingPathExtension().lastPathComponent
@@ -58,8 +59,8 @@ struct VaultImporter {
         }
 
         var item = VaultItem(
-            kind: kind,
-            path: "\(kind.folder)/\(dest.lastPathComponent)",
+            category: categoryID,
+            path: "\(folderRel)/\(dest.lastPathComponent)",
             title: dest.deletingPathExtension().lastPathComponent,
             ext: ext,
             byteSize: size,
