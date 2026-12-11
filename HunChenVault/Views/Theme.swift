@@ -14,14 +14,15 @@ enum Palette {
     static let ok = Color(hex: 0x4CD6A0)
 }
 
-/// 全局字体开关，由 UISettings 写入
+/// 全局字体开关，由 UISettings 写入。
+/// 注意：.custom() 认的是 PostScript 名，不是家族名，传家族名会静默回退成系统字体。
 enum Typo {
-    static var family: String?
+    static var postScript: String?
 }
 
 func vFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-    if let family = Typo.family {
-        return .custom(family, size: size).weight(weight)
+    if let postScript = Typo.postScript {
+        return .custom(postScript, size: size).weight(weight)
     }
     return .system(size: size, weight: weight)
 }

@@ -40,7 +40,7 @@ struct RootView: View {
                 content
                 if player.current != nil { miniPlayer }
             }
-            .id(settings.fontFamily ?? "system")
+            .id(settings.fontPostScript ?? "system")
 
             if let toast {
                 ToastView(text: toast)
