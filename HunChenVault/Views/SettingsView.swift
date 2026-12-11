@@ -380,7 +380,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
 
-            Text("昏沉匣 0.3.0 · HunChen")
+            Text("昏沉匣 0.3.1 · HunChen")
                 .font(vFont(11))
                 .foregroundStyle(Palette.sub.opacity(0.7))
                 .padding(.top, 2)

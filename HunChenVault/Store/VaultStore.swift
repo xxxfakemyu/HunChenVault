@@ -210,7 +210,7 @@ final class VaultStore: ObservableObject {
         let fm = FileManager.default
         guard let names = try? fm.contentsOfDirectory(atPath: VaultPaths.inbox.path), !names.isEmpty else { return }
         let urls = names.map { VaultPaths.inbox.appendingPathComponent($0) }
-        importFiles(urls, into: selectedCategory)
+        importFiles(urls, into: nil)
     }
 
     // MARK: - 维护

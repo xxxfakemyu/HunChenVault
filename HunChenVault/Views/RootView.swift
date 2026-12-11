@@ -7,6 +7,7 @@ enum RootRoute: Identifiable {
     case player
     case picker
     case settings
+    case download
 
     var id: String {
         switch self {
@@ -15,6 +16,7 @@ enum RootRoute: Identifiable {
         case .player: return "player"
         case .picker: return "picker"
         case .settings: return "settings"
+        case .download: return "download"
         }
     }
 }
@@ -24,6 +26,8 @@ struct RootView: View {
     @EnvironmentObject private var player: AudioEngine
     @EnvironmentObject private var lan: LANServer
     @EnvironmentObject private var settings: UISettings
+    @EnvironmentObject private var downloads: DownloadCenter
+    @Environment(\.scenePhase) private var phase
 
     @State private var showSearch = false
     @State private var route: RootRoute?
@@ -50,6 +54,16 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.18), value: toast)
+        .onAppear {
+            downloads.onFileReady = { url in
+                store.importFiles([url])
+            }
+            store.drainInbox()
+        }
+        .onChange(of: phase) { _, newPhase in
+            // 后台下载下完可能是在 App 不在前台的时候，回到前台统一扫一遍收件箱
+            if newPhase == .active { store.drainInbox() }
+        }
         .onChange(of: store.lastMessage) { _, newValue in
             guard let newValue else { return }
             flash(newValue)
@@ -68,6 +82,10 @@ struct RootView: View {
             case .settings:
                 SettingsView()
                     .environmentObject(settings)
+                    .environmentObject(store)
+            case .download:
+                DownloadView()
+                    .environmentObject(downloads)
                     .environmentObject(store)
             case .picker:
                 DocumentPicker { urls in
@@ -121,6 +139,10 @@ struct RootView: View {
                        tint: showSearch ? Palette.accent : Palette.sub) {
                 showSearch.toggle()
                 if !showSearch { store.query = "" }
+            }
+            IconButton(symbol: downloads.hasActive ? "arrow.down.circle.fill" : "arrow.down.to.line",
+                       tint: downloads.hasActive ? Palette.accent : Palette.sub) {
+                route = .download
             }
             IconButton(symbol: "wifi", tint: lan.running ? Palette.accent : Palette.sub) {
                 route = .lan
@@ -299,6 +321,8 @@ struct RootView: View {
 
 struct BackgroundLayer: View {
     @EnvironmentObject private var settings: UISettings
+    @EnvironmentObject private var downloads: DownloadCenter
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         GeometryReader { geo in
