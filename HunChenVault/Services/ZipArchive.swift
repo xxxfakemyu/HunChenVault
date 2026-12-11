@@ -345,12 +345,16 @@ final class ZipWriter {
     private static var dosStamp: (UInt16, UInt16) {
         let c = Calendar(identifier: .gregorian)
             .dateComponents([.year, .month, .day, .hour, .minute, .second], from: Date())
-        let year = max(1980, min(2107, c.year ?? 2026))
-        let month = max(1, min(12, c.month ?? 1))
-        let day = max(1, min(31, c.day ?? 1))
-        let time = UInt16(((c.hour ?? 0) << 11) | ((c.minute ?? 0) << 5) | ((c.second ?? 0) / 2))
-        let date = UInt16(((year - 1980) << 9) | (month << 5) | day)
-        return (time, date)
+        let year: Int = max(1980, min(2107, c.year ?? 2026))
+        let month: Int = max(1, min(12, c.month ?? 1))
+        let day: Int = max(1, min(31, c.day ?? 1))
+        let hour: Int = c.hour ?? 0
+        let minute: Int = c.minute ?? 0
+        let second: Int = c.second ?? 0
+
+        let timeValue: Int = (hour << 11) + (minute << 5) + (second / 2)
+        let dateValue: Int = ((year - 1980) << 9) + (month << 5) + day
+        return (UInt16(truncatingIfNeeded: timeValue), UInt16(truncatingIfNeeded: dateValue))
     }
 
     private static func deflate(_ data: Data) -> Data? {
