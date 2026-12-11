@@ -8,13 +8,13 @@ struct VaultCell: View {
         VStack(alignment: .leading, spacing: 7) {
             FlexibleCover(item: item)
             Text(item.title)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(vFont(12.5, .medium))
                 .foregroundStyle(Palette.text)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(item.subtitle)
-                .font(.system(size: 10.5))
+                .font(vFont(10.5))
                 .foregroundStyle(Palette.sub)
                 .lineLimit(1)
         }
@@ -62,13 +62,9 @@ struct FlexibleCover: View {
                     )
             }
         }
-        .overlay(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .stroke(Palette.stroke, lineWidth: 1)
-        )
         .overlay(alignment: .bottomTrailing) {
             Text(item.ext.uppercased())
-                .font(.system(size: 9, weight: .semibold))
+                .font(vFont(9, .semibold))
                 .foregroundStyle(Palette.text.opacity(0.85))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)

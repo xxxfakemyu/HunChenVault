@@ -1,17 +1,20 @@
 import SwiftUI
-import UniformTypeIdentifiers
 import UIKit
 
 enum RootRoute: Identifiable {
     case detail(VaultItem)
     case lan
     case player
+    case picker
+    case settings
 
     var id: String {
         switch self {
         case .detail(let item): return "detail-\(item.id.uuidString)"
         case .lan: return "lan"
         case .player: return "player"
+        case .picker: return "picker"
+        case .settings: return "settings"
         }
     }
 }
@@ -20,15 +23,15 @@ struct RootView: View {
     @EnvironmentObject private var store: VaultStore
     @EnvironmentObject private var player: AudioEngine
     @EnvironmentObject private var lan: LANServer
+    @EnvironmentObject private var settings: UISettings
 
-    @State private var showImporter = false
     @State private var showSearch = false
     @State private var route: RootRoute?
     @State private var toast: String?
 
     var body: some View {
         ZStack(alignment: .top) {
-            Palette.bg.ignoresSafeArea()
+            BackgroundLayer()
 
             VStack(spacing: 0) {
                 header
@@ -37,6 +40,7 @@ struct RootView: View {
                 content
                 if player.current != nil { miniPlayer }
             }
+            .id(settings.fontFamily ?? "system")
 
             if let toast {
                 ToastView(text: toast)
@@ -50,13 +54,6 @@ struct RootView: View {
             flash(newValue)
             store.lastMessage = nil
         }
-        .fileImporter(
-            isPresented: $showImporter,
-            allowedContentTypes: [.item],
-            allowsMultipleSelection: true
-        ) { result in
-            if case .success(let urls) = result { store.importFiles(urls) }
-        }
         .sheet(item: $route) { target in
             switch target {
             case .lan:
@@ -66,6 +63,16 @@ struct RootView: View {
             case .player:
                 PlayerView()
                     .environmentObject(player)
+            case .settings:
+                SettingsView()
+                    .environmentObject(settings)
+                    .environmentObject(store)
+            case .picker:
+                DocumentPicker { urls in
+                    route = nil
+                    store.importFiles(urls)
+                }
+                .ignoresSafeArea()
             case .detail(let item):
                 DetailView(item: item) { wantsPlay in
                     route = nil
@@ -96,16 +103,16 @@ struct RootView: View {
     // MARK: - 顶部
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 9) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("昏沉匣")
-                    .font(.system(size: 26, weight: .bold))
+                    .font(vFont(26, .bold))
                     .foregroundStyle(Palette.text)
                 Text("\(store.items.count) 件 · \(store.totalSizeText)")
-                    .font(.system(size: 12))
+                    .font(vFont(12))
                     .foregroundStyle(Palette.sub)
             }
-            Spacer()
+            Spacer(minLength: 4)
             IconButton(symbol: showSearch ? "xmark" : "magnifyingglass",
                        tint: showSearch ? Palette.accent : Palette.sub) {
                 showSearch.toggle()
@@ -114,8 +121,11 @@ struct RootView: View {
             IconButton(symbol: "wifi", tint: lan.running ? Palette.accent : Palette.sub) {
                 route = .lan
             }
+            IconButton(symbol: "gearshape", tint: Palette.sub) {
+                route = .settings
+            }
             IconButton(symbol: "plus", tint: Palette.accent) {
-                showImporter = true
+                route = .picker
             }
         }
         .padding(.horizontal, 18)
@@ -130,7 +140,7 @@ struct RootView: View {
                 .foregroundStyle(Palette.sub)
             TextField("搜标题、标签、备注", text: $store.query)
                 .textFieldStyle(.plain)
-                .font(.system(size: 14))
+                .font(vFont(14))
                 .foregroundStyle(Palette.text)
             if !store.query.isEmpty {
                 Button {
@@ -144,7 +154,6 @@ struct RootView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.card))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.stroke, lineWidth: 1))
         .padding(.horizontal, 18)
         .padding(.bottom, 10)
     }
@@ -208,10 +217,10 @@ struct RootView: View {
                 .font(.system(size: 40, weight: .thin))
                 .foregroundStyle(Palette.sub.opacity(0.6))
             Text(store.query.isEmpty ? "匣子是空的" : "没找到")
-                .font(.system(size: 15, weight: .medium))
+                .font(vFont(15, .medium))
                 .foregroundStyle(Palette.sub)
             Text(store.query.isEmpty ? "右上角 + 导入，或者点 WiFi 用电脑传" : "换个词试试")
-                .font(.system(size: 12))
+                .font(vFont(12))
                 .foregroundStyle(Palette.sub.opacity(0.7))
             Spacer()
         }
@@ -227,11 +236,11 @@ struct RootView: View {
                 VaultCover(item: item, size: 38, corner: 8)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.title)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(vFont(13, .medium))
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Text(item.subtitle)
-                        .font(.system(size: 11))
+                        .font(vFont(11))
                         .foregroundStyle(Palette.sub)
                         .lineLimit(1)
                 }
@@ -254,9 +263,9 @@ struct RootView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(
-                Palette.bgLift
+                Palette.card.opacity(0.92)
                     .overlay(alignment: .top) {
-                        Rectangle().fill(Palette.stroke).frame(height: 0.5)
+                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 0.5)
                     }
             )
             .contentShape(Rectangle())
@@ -265,16 +274,48 @@ struct RootView: View {
     }
 }
 
+struct BackgroundLayer: View {
+    @EnvironmentObject private var settings: UISettings
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Palette.bg
+                if let image = settings.background {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                        .blur(radius: settings.blur)
+                    Color.black.opacity(settings.dim)
+                    LinearGradient(
+                        colors: [Color.black.opacity(0.35), Color.clear, Color.black.opacity(0.45)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                } else {
+                    LinearGradient(
+                        colors: [Palette.bg, Palette.bgLift],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
 struct ToastView: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.system(size: 12, weight: .medium))
+            .font(vFont(12, .medium))
             .foregroundStyle(Palette.text)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Capsule().fill(Palette.card))
-            .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
+            .background(Capsule().fill(Palette.cardLift))
     }
 }
 
@@ -296,7 +337,7 @@ struct VaultCover: View {
                     .scaledToFill()
             } else {
                 LinearGradient(
-                    colors: [Palette.card, Palette.bgLift],
+                    colors: [Palette.cardLift, Palette.card],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
@@ -307,9 +348,5 @@ struct VaultCover: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .stroke(Palette.stroke, lineWidth: 1)
-        )
     }
 }

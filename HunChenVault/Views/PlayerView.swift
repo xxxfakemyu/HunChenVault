@@ -13,7 +13,7 @@ struct PlayerView: View {
                     IconButton(symbol: "chevron.down") { dismiss() }
                     Spacer()
                     Text("正在播放")
-                        .font(.system(size: 12))
+                        .font(vFont(12))
                         .foregroundStyle(Palette.sub)
                     Spacer()
                     IconButton(symbol: "xmark") {
@@ -32,12 +32,12 @@ struct PlayerView: View {
 
                     VStack(spacing: 6) {
                         Text(item.title)
-                            .font(.system(size: 19, weight: .semibold))
+                            .font(vFont(19, .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
                         Text("\(item.kind.title) · \(item.sizeText)")
-                            .font(.system(size: 12))
+                            .font(vFont(12))
                             .foregroundStyle(Palette.sub)
                     }
                     .padding(.top, 26)

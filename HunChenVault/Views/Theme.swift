@@ -2,14 +2,28 @@ import SwiftUI
 
 enum Palette {
     static let bg = Color(hex: 0x08111F)
-    static let bgLift = Color(hex: 0x0C1828)
-    static let card = Color(hex: 0x0E1B2C)
+    static let bgLift = Color(hex: 0x0D1A2A)
+    /// 卡片靠亮度分层，不画线
+    static let card = Color(hex: 0x102033)
+    static let cardLift = Color(hex: 0x16293D)
     static let stroke = Color(hex: 0x1B2E44)
     static let accent = Color(hex: 0x13B0F3)
     static let text = Color(hex: 0xE9F2FB)
-    static let sub = Color(hex: 0x7D93AB)
+    static let sub = Color(hex: 0x8298AE)
     static let danger = Color(hex: 0xFF7A7A)
     static let ok = Color(hex: 0x4CD6A0)
+}
+
+/// 全局字体开关，由 UISettings 写入
+enum Typo {
+    static var family: String?
+}
+
+func vFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+    if let family = Typo.family {
+        return .custom(family, size: size).weight(weight)
+    }
+    return .system(size: size, weight: weight)
 }
 
 extension Color {
@@ -34,11 +48,11 @@ struct VaultChip: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Text(text)
-                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .font(vFont(13, selected ? .semibold : .regular))
                 if let count, count > 0 {
                     Text("\(count)")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(selected ? Palette.bg.opacity(0.7) : Palette.sub)
+                        .font(vFont(11, .medium))
+                        .foregroundStyle(selected ? Palette.bg.opacity(0.65) : Palette.sub)
                 }
             }
             .foregroundStyle(selected ? Palette.bg : Palette.sub)
@@ -46,9 +60,6 @@ struct VaultChip: View {
             .padding(.vertical, 7)
             .background(
                 Capsule().fill(selected ? Palette.accent : Palette.card)
-            )
-            .overlay(
-                Capsule().stroke(selected ? Color.clear : Palette.stroke, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -67,7 +78,6 @@ struct IconButton: View {
                 .foregroundStyle(tint)
                 .frame(width: 34, height: 34)
                 .background(Circle().fill(Palette.card))
-                .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }

@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>用于把壁纸保存到相册</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>用于从相册挑选主界面背景</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>用于让电脑通过局域网把文件传进昏沉匣</string>
 	<key>NSBonjourServices</key>

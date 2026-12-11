@@ -68,17 +68,17 @@ struct DetailView: View {
             VaultCover(item: item, size: 86, corner: 14)
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(vFont(17, .semibold))
                     .foregroundStyle(Palette.text)
                     .lineLimit(3)
                 Text(item.kind.title + " · " + item.ext.uppercased())
-                    .font(.system(size: 12))
+                    .font(vFont(12))
                     .foregroundStyle(Palette.sub)
                 if !item.tags.isEmpty {
                     HStack(spacing: 5) {
                         ForEach(item.tags.prefix(3), id: \.self) { tag in
                             Text(tag)
-                                .font(.system(size: 10))
+                                .font(vFont(10))
                                 .foregroundStyle(Palette.accent)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -123,7 +123,7 @@ struct DetailView: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
-                Text(title).font(.system(size: 14, weight: .semibold))
+                Text(title).font(vFont(14, .semibold))
             }
             .foregroundStyle(Palette.bg)
             .frame(maxWidth: .infinity)
@@ -137,12 +137,11 @@ struct DetailView: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 15))
-                Text(title).font(.system(size: 10))
+                Text(title).font(vFont(10))
             }
             .foregroundStyle(Palette.sub)
             .frame(width: 56, height: 44)
             .background(RoundedRectangle(cornerRadius: 12).fill(Palette.card))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.stroke, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -167,13 +166,12 @@ struct DetailView: View {
         }
         .padding(.horizontal, 14)
         .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.stroke, lineWidth: 1))
     }
 
     private func infoRow(_ key: String, _ value: String, mono: Bool = false) -> some View {
         HStack(alignment: .top) {
             Text(key)
-                .font(.system(size: 12))
+                .font(vFont(12))
                 .foregroundStyle(Palette.sub)
                 .frame(width: 52, alignment: .leading)
             Text(value)
@@ -191,32 +189,31 @@ struct DetailView: View {
     private var tagCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("标签")
-                .font(.system(size: 12))
+                .font(vFont(12))
                 .foregroundStyle(Palette.sub)
             TextField("空格分隔，比如 泰拉 自用", text: $tagsText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13))
+                .font(vFont(13))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 9)
                 .background(RoundedRectangle(cornerRadius: 9).fill(Palette.bgLift))
                 .onSubmit { saveTags() }
             Button("保存标签") { saveTags() }
-                .font(.system(size: 12, weight: .medium))
+                .font(vFont(12, .medium))
                 .foregroundStyle(Palette.accent)
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.stroke, lineWidth: 1))
     }
 
     private var noteCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("备注")
-                .font(.system(size: 12))
+                .font(vFont(12))
                 .foregroundStyle(Palette.sub)
             TextEditor(text: $noteText)
-                .font(.system(size: 13))
+                .font(vFont(13))
                 .foregroundStyle(Palette.text)
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 72)
@@ -226,12 +223,11 @@ struct DetailView: View {
                 store.update(item, note: noteText)
                 showHint("记下了")
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(vFont(12, .medium))
             .foregroundStyle(Palette.accent)
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.stroke, lineWidth: 1))
     }
 
     private var deleteButton: some View {
@@ -239,7 +235,7 @@ struct DetailView: View {
             confirmDelete = true
         } label: {
             Text("从匣子里删掉")
-                .font(.system(size: 13, weight: .medium))
+                .font(vFont(13, .medium))
                 .foregroundStyle(Palette.danger)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
@@ -252,12 +248,11 @@ struct DetailView: View {
     private var hintBar: some View {
         if let hint {
             Text(hint)
-                .font(.system(size: 12, weight: .medium))
+                .font(vFont(12, .medium))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
                 .background(Capsule().fill(Palette.card))
-                .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
                 .padding(.top, 8)
         }
     }

@@ -12,7 +12,7 @@ struct LANView: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
                     Text("电脑传文件")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(vFont(20, .bold))
                         .foregroundStyle(Palette.text)
                     Spacer()
                     IconButton(symbol: "xmark") { dismiss() }
@@ -23,7 +23,7 @@ struct LANView: View {
                     Text("2. 电脑浏览器打开下面的地址")
                     Text("3. 把文件拖进去，传完自动进匣子")
                 }
-                .font(.system(size: 13))
+                .font(vFont(13))
                 .foregroundStyle(Palette.sub)
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -32,13 +32,12 @@ struct LANView: View {
                         .foregroundStyle(lan.running ? Palette.accent : Palette.sub)
                         .textSelection(.enabled)
                     Text(lan.running ? "服务已开启，离开此页不影响传输" : "点下面按钮开启")
-                        .font(.system(size: 11))
+                        .font(vFont(11))
                         .foregroundStyle(Palette.sub)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
                 .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.stroke, lineWidth: 1))
 
                 Button {
                     if lan.running {
@@ -48,7 +47,7 @@ struct LANView: View {
                     }
                 } label: {
                     Text(lan.running ? "停止服务" : "开启服务")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(vFont(15, .semibold))
                         .foregroundStyle(lan.running ? Palette.danger : Palette.bg)
                         .frame(maxWidth: .infinity)
                         .frame(height: 48)
@@ -64,7 +63,7 @@ struct LANView: View {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(Palette.ok)
                         Text("刚收到：\(lan.lastFile)")
-                            .font(.system(size: 12))
+                            .font(vFont(12))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                     }
