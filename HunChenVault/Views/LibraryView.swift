@@ -9,13 +9,13 @@ struct VaultCell: View {
         VStack(alignment: .leading, spacing: 7) {
             FlexibleCover(item: item, symbol: symbol)
             Text(item.title)
-                .font(vFont(12.5, .medium))
+                .font(vFont(11.5, .medium))
                 .foregroundStyle(Palette.text)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(item.subtitle)
-                .font(vFont(10.5))
+                .font(vFont(9.5))
                 .foregroundStyle(Palette.sub)
                 .lineLimit(1)
         }

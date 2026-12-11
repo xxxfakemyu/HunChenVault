@@ -225,8 +225,8 @@ struct RootView: View {
         } else {
             ScrollView {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 104), spacing: 12)],
-                    spacing: 16
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4),
+                    spacing: 14
                 ) {
                     ForEach(store.filtered) { item in
                         VaultCell(item: item, symbol: store.symbol(of: item.category))

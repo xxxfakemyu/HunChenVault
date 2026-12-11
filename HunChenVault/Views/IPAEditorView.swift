@@ -154,10 +154,11 @@ struct IPAEditorView: View {
     }
 
     private var list: some View {
-        ScrollView {
+        let counts = dirCounts
+        return ScrollView {
             LazyVStack(spacing: 6) {
                 ForEach(children) { entry in
-                    row(entry)
+                    row(entry, counts: counts)
                 }
             }
             .padding(.horizontal, 14)
@@ -165,7 +166,7 @@ struct IPAEditorView: View {
         }
     }
 
-    private func row(_ entry: ZipEntryInfo) -> some View {
+    private func row(_ entry: ZipEntryInfo, counts: [String: Int]) -> some View {
         HStack(spacing: 10) {
             Image(systemName: entry.isDir ? "folder" : symbol(for: entry))
                 .font(.system(size: 13))
@@ -178,12 +179,15 @@ struct IPAEditorView: View {
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
                 HStack(spacing: 5) {
-                    if let newName = renamed[entry.name] {
+                    if renamed[entry.name] != nil {
                         Text("改自 \(entry.fileName)")
                             .foregroundStyle(Palette.accent)
                     } else if replaced[entry.name] != nil {
                         Text("已替换")
                             .foregroundStyle(Palette.ok)
+                    } else if entry.isDir {
+                        Text("\(counts[entry.name] ?? 0) 项")
+                            .foregroundStyle(Palette.sub)
                     } else {
                         Text(entry.sizeText)
                             .foregroundStyle(Palette.sub)
@@ -299,6 +303,23 @@ struct IPAEditorView: View {
         dirs.sort { $0.name < $1.name }
         files.sort { $0.name < $1.name }
         return dirs + files
+    }
+
+    /// 每个目录里有多少个文件，文件夹就不显示 0 KB 了
+    private var dirCounts: [String: Int] {
+        guard let reader else { return [:] }
+        var counts: [String: Int] = [:]
+        for entry in reader.entries where !entry.isDir && !removed.contains(entry.name) {
+            var parts = entry.name.split(separator: "/").map(String.init)
+            guard parts.count > 1 else { continue }
+            parts.removeLast()
+            var acc = ""
+            for part in parts {
+                acc += part + "/"
+                counts[acc, default: 0] += 1
+            }
+        }
+        return counts
     }
 
     private func parent(of p: String) -> String {
