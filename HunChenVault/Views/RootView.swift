@@ -59,6 +59,7 @@ struct RootView: View {
                 store.importFiles([url])
             }
             store.drainInbox()
+            store.scanMissingIcons()
         }
         .onChange(of: phase) { _, newPhase in
             // 后台下载下完可能是在 App 不在前台的时候，回到前台统一扫一遍收件箱

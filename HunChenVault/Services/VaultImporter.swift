@@ -82,6 +82,13 @@ struct VaultImporter {
         default:
             break
         }
+        // ipa 顺带把 App 自己的图标抓出来当封面
+        if ext == "ipa", item.cover == nil,
+           let data = IPAIcon.iconData(from: dest),
+           let icon = UIImage(data: data),
+           let name = try? saveIcon(icon, id: item.id) {
+            item.cover = name
+        }
         return item
     }
 
@@ -132,6 +139,23 @@ struct VaultImporter {
             throw NSError(domain: "vault.cover", code: -1)
         }
         let name = "\(id.uuidString).jpg"
+        try data.write(to: VaultPaths.covers.appendingPathComponent(name))
+        return name
+    }
+
+    /// 应用图标保留透明通道，所以存 png
+    static func saveIcon(_ image: UIImage, id: UUID) throws -> String {
+        let maxSide: CGFloat = 256
+        let w = image.size.width, h = image.size.height
+        guard w > 0, h > 0 else { throw NSError(domain: "vault.icon", code: -1) }
+        let scale = min(1, maxSide / max(w, h))
+        let newSize = CGSize(width: max(w * scale, 1), height: max(h * scale, 1))
+        let renderer = UIGraphicsImageRenderer(size: newSize)
+        let resized = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: newSize)) }
+        guard let data = resized.pngData() else {
+            throw NSError(domain: "vault.icon", code: -2)
+        }
+        let name = "\(id.uuidString)-icon.png"
         try data.write(to: VaultPaths.covers.appendingPathComponent(name))
         return name
     }

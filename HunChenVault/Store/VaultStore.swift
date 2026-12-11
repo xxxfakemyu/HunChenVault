@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 import Combine
 
 @MainActor
@@ -304,6 +305,32 @@ final class VaultStore: ObservableObject {
         items = found.sorted { $0.addedAt > $1.addedAt }
         save()
         lastMessage = "已重建索引，共 \(found.count) 件"
+    }
+
+    private var scanningIcons = false
+
+    /// 老条目静默补应用图标：只在闲着的时候扫，扫到就补，不打断使用
+    func scanMissingIcons() {
+        guard !scanningIcons else { return }
+        let pending = items.filter { $0.ext == "ipa" && $0.cover == nil }
+        guard !pending.isEmpty else { return }
+        scanningIcons = true
+        Task {
+            for item in pending {
+                let url = item.fileURL
+                let data = await Task.detached(priority: .utility) {
+                    IPAIcon.iconData(from: url)
+                }.value
+                if let data, let image = UIImage(data: data),
+                   let name = try? VaultImporter.saveIcon(image, id: item.id),
+                   let idx = items.firstIndex(where: { $0.id == item.id }) {
+                    items[idx].cover = name
+                    save()
+                }
+                try? await Task.sleep(nanoseconds: 120_000_000)
+            }
+            scanningIcons = false
+        }
     }
 
     private func rebuildIfNeeded() {
