@@ -2,6 +2,11 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+private enum EditOutcome {
+    case ok(URL)
+    case fail(String)
+}
+
 /// 看 ipa 里面有什么，顺手改一改，再另存成一个新包。
 struct IPAEditorView: View {
     let item: VaultItem
@@ -346,8 +351,8 @@ struct IPAEditorView: View {
         guard let reader else { return }
         Task {
             busy = true
-            let result: Result<URL, String> = await Task.detached(priority: .userInitiated) { () -> Result<URL, String> in
-                guard let data = reader.data(for: entry) else { return .failure("这个文件读不出来") }
+            let result: EditOutcome = await Task.detached(priority: .userInitiated) { () -> EditOutcome in
+                guard let data = reader.data(for: entry) else { return .fail("这个文件读不出来") }
                 let fm = FileManager.default
                 let dir = VaultPaths.inbox
                 try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -361,17 +366,17 @@ struct IPAEditorView: View {
                 }
                 do {
                     try data.write(to: dest)
-                    return .success(dest)
+                    return .ok(dest)
                 } catch {
-                    return .failure("存不下了，检查空间")
+                    return .fail("存不下了，检查空间")
                 }
             }.value
             busy = false
             switch result {
-            case .success(let url):
+            case .ok(let url):
                 store.importFiles([url])
                 showHint("已导出，放进匣子了")
-            case .failure(let message):
+            case .fail(let message):
                 showHint(message)
             }
         }
@@ -406,7 +411,7 @@ struct IPAEditorView: View {
         let title = item.title
 
         Task {
-            let result: Result<URL, String> = await Task.detached(priority: .userInitiated) { () -> Result<URL, String> in
+            let result: EditOutcome = await Task.detached(priority: .userInitiated) { () -> EditOutcome in
                 do {
                     let fm = FileManager.default
                     let dir = VaultPaths.inbox
@@ -428,21 +433,21 @@ struct IPAEditorView: View {
                         }
                     }
                     try writer.close()
-                    return .success(dest)
+                    return .ok(dest)
                 } catch {
-                    return .failure(error.localizedDescription)
+                    return .fail(error.localizedDescription)
                 }
             }.value
 
             busy = false
             switch result {
-            case .success(let url):
+            case .ok(let url):
                 store.importFiles([url])
                 showHint("已另存并入库")
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 dismiss()
                 onClose()
-            case .failure(let message):
+            case .fail(let message):
                 showHint(message)
             }
         }
