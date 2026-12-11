@@ -99,7 +99,7 @@ final class LANServer: ObservableObject {
             Task { @MainActor in
                 let next = self.process(conn: conn, buffer: buf, upload: upload)
                 if isComplete {
-                    if let up = next, up.remaining <= 0 { self.finish(upload: up, conn: conn) }
+                    if let up = next?.upload, up.remaining <= 0 { self.finish(upload: up, conn: conn) }
                     else { conn.cancel() }
                 } else {
                     self.receive(conn, buffer: next?.buffer ?? Data(), upload: next?.upload)
