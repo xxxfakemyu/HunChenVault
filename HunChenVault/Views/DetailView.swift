@@ -3,6 +3,7 @@ import UIKit
 
 struct DetailView: View {
     let item: VaultItem
+    var onEditArchive: () -> Void = {}
     var onAction: (Bool) -> Void
     var onDelete: () -> Void
 
@@ -121,6 +122,11 @@ struct DetailView: View {
             }
             secondaryButton(symbol: "pencil", title: "改名") {
                 showRename = true
+            }
+            if current.ext == "ipa" {
+                secondaryButton(symbol: "archivebox", title: "包内容") {
+                    onEditArchive()
+                }
             }
         }
     }

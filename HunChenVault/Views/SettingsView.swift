@@ -39,6 +39,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
+                    appearanceSection
                     backgroundSection
                     categorySection
                     fontSection
@@ -91,6 +92,127 @@ struct SettingsView: View {
             Spacer()
             IconButton(symbol: "xmark") { dismiss() }
         }
+    }
+
+    // MARK: - 外观
+
+    private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                sectionTitle("外观")
+                Spacer()
+                Button {
+                    settings.theme = ThemeSettings()
+                    flash("已恢复默认色调")
+                } label: {
+                    Text("恢复默认")
+                        .font(vFont(11))
+                        .foregroundStyle(Palette.sub)
+                }
+                .buttonStyle(.plain)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(ThemeSettings.presets, id: \.name) { preset in
+                        let on = abs(settings.theme.hue - preset.hue) < 1
+                            && abs(settings.theme.saturation - preset.saturation) < 1
+                        Button {
+                            settings.theme.hue = preset.hue
+                            settings.theme.saturation = preset.saturation
+                        } label: {
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(swatch(hue: preset.hue, saturation: preset.saturation))
+                                    .frame(width: 10, height: 10)
+                                Text(preset.name)
+                                    .font(vFont(12, on ? .semibold : .regular))
+                            }
+                            .foregroundStyle(on ? Palette.bg : Palette.text)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(on ? swatch(hue: preset.hue, saturation: preset.saturation) : Palette.cardLift))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 1)
+            }
+
+            // 实时预览
+            ZStack {
+                RoundedRectangle(cornerRadius: 12).fill(Palette.bg)
+                HStack(spacing: 10) {
+                    RoundedRectangle(cornerRadius: 9)
+                        .fill(Palette.card)
+                        .frame(width: 56, height: 56)
+                        .overlay(
+                            Image(systemName: "music.note")
+                                .foregroundStyle(Palette.accent)
+                        )
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("文字能不能看清")
+                            .font(vFont(13, .medium))
+                            .foregroundStyle(Palette.text)
+                        Text("次要说明文字")
+                            .font(vFont(11))
+                            .foregroundStyle(Palette.sub)
+                        HStack(spacing: 6) {
+                            Text("强调色")
+                                .font(vFont(10, .semibold))
+                                .foregroundStyle(Palette.bg)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(Palette.accent))
+                            Capsule()
+                                .fill(Palette.cardLift)
+                                .frame(width: 46, height: 16)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(10)
+            }
+            .frame(height: 92)
+
+            sliderRow("色相", value: Binding(
+                get: { settings.theme.hue },
+                set: { settings.theme.hue = $0 }
+            ), range: 0...360, text: "\(Int(settings.theme.hue))°")
+
+            sliderRow("饱和度", value: Binding(
+                get: { settings.theme.saturation },
+                set: { settings.theme.saturation = $0 }
+            ), range: 0...100, text: "\(Int(settings.theme.saturation))")
+
+            sliderRow("背景亮度", value: Binding(
+                get: { settings.theme.bgLightness },
+                set: { settings.theme.bgLightness = $0 }
+            ), range: 0.02...0.26, text: String(format: "%.0f%%", settings.theme.bgLightness * 100))
+
+            sliderRow("卡片亮度", value: Binding(
+                get: { settings.theme.cardLightness },
+                set: { settings.theme.cardLightness = $0 }
+            ), range: 0.06...0.34, text: String(format: "%.0f%%", settings.theme.cardLightness * 100))
+
+            sliderRow("文字亮度", value: Binding(
+                get: { settings.theme.textLightness },
+                set: { settings.theme.textLightness = $0 }
+            ), range: 0.70...1.0, text: String(format: "%.0f%%", settings.theme.textLightness * 100))
+
+            Text("背景和卡片会自动按这个色相走一点偏色，不会只剩死黑一片。")
+                .font(vFont(10.5))
+                .foregroundStyle(Palette.sub.opacity(0.75))
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+    }
+
+    private func swatch(hue: Double, saturation: Double) -> Color {
+        var temp = settings.theme
+        temp.hue = hue
+        temp.saturation = saturation
+        return temp.palette().accent
     }
 
     // MARK: - 背景
@@ -380,7 +502,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
 
-            Text("昏沉匣 0.3.2 · HunChen")
+            Text("昏沉匣 0.4.0 · HunChen")
                 .font(vFont(11))
                 .foregroundStyle(Palette.sub.opacity(0.7))
                 .padding(.top, 2)

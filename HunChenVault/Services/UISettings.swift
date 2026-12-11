@@ -33,11 +33,20 @@ final class UISettings: ObservableObject {
         }
     }
     @Published private(set) var fonts: [VaultFont] = []
+    @Published var theme: ThemeSettings {
+        didSet {
+            Palette.apply(theme)
+            if let data = try? JSONEncoder().encode(theme) {
+                defaults.set(data, forKey: Key.theme)
+            }
+        }
+    }
 
     private enum Key {
         static let dim = "bg.dim"
         static let blur = "bg.blur"
         static let font = "ui.font"
+        static let theme = "ui.theme"
     }
 
     private let defaults = UserDefaults.standard
@@ -57,6 +66,14 @@ final class UISettings: ObservableObject {
         blur = (UserDefaults.standard.object(forKey: Key.blur) as? Double) ?? 4
         fontPostScript = UserDefaults.standard.string(forKey: Key.font)
         Typo.postScript = UserDefaults.standard.string(forKey: Key.font)
+
+        if let data = UserDefaults.standard.data(forKey: Key.theme),
+           let saved = try? JSONDecoder().decode(ThemeSettings.self, from: data) {
+            theme = saved
+        } else {
+            theme = ThemeSettings()
+        }
+        Palette.apply(theme)
         if let data = try? Data(contentsOf: Self.backgroundURL) {
             background = UIImage(data: data)
         }

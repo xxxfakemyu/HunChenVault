@@ -8,6 +8,7 @@ enum RootRoute: Identifiable {
     case picker
     case settings
     case download
+    case editor(VaultItem)
 
     var id: String {
         switch self {
@@ -17,6 +18,7 @@ enum RootRoute: Identifiable {
         case .picker: return "picker"
         case .settings: return "settings"
         case .download: return "download"
+        case .editor(let item): return "editor-\(item.id.uuidString)"
         }
     }
 }
@@ -45,7 +47,7 @@ struct RootView: View {
                 content
                 if player.current != nil { miniPlayer }
             }
-            .id(settings.fontPostScript ?? "system")
+            .id((settings.fontPostScript ?? "system") + settings.theme.key)
 
             if let toast {
                 ToastView(text: toast)
@@ -88,6 +90,11 @@ struct RootView: View {
                 DownloadView()
                     .environmentObject(downloads)
                     .environmentObject(store)
+            case .editor(let item):
+                IPAEditorView(item: item) {
+                    route = nil
+                }
+                .environmentObject(store)
             case .picker:
                 DocumentPicker { urls in
                     route = nil
@@ -97,7 +104,9 @@ struct RootView: View {
                 }
                 .ignoresSafeArea()
             case .detail(let item):
-                DetailView(item: item) { wantsPlay in
+                DetailView(item: item, onEditArchive: {
+                    route = .editor(item)
+                }) { wantsPlay in
                     route = nil
                     if wantsPlay {
                         player.play(item)
