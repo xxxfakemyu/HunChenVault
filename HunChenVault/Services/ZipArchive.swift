@@ -254,8 +254,9 @@ final class ZipWriter {
             out.append(b16(20))            // version needed
             out.append(b16(0x0800))        // flags: UTF-8
             out.append(b16(rec.method))
-            out.append(b16(0))             // time
-            out.append(b16(0))             // date
+            let dos = Self.dosStamp
+            out.append(b16(dos.0))
+            out.append(b16(dos.1))
             out.append(b32(rec.crc))
             out.append(b32(rec.compSize))
             out.append(b32(rec.size))
@@ -316,8 +317,9 @@ final class ZipWriter {
         out.append(b16(20))
         out.append(b16(0x0800))
         out.append(b16(method))
-        out.append(b16(0))
-        out.append(b16(0))
+        let dos = Self.dosStamp
+        out.append(b16(dos.0))
+        out.append(b16(dos.1))
         out.append(b32(crc))
         out.append(b32(UInt32(compSize)))
         out.append(b32(UInt32(size)))
@@ -337,6 +339,18 @@ final class ZipWriter {
     private func b32(_ value: UInt32) -> Data {
         var v = value.littleEndian
         return Data(bytes: &v, count: 4)
+    }
+
+    /// zip 的 DOS 时间戳，写 0 有些解包器会报错
+    private static var dosStamp: (UInt16, UInt16) {
+        let c = Calendar(identifier: .gregorian)
+            .dateComponents([.year, .month, .day, .hour, .minute, .second], from: Date())
+        let year = max(1980, min(2107, c.year ?? 2026))
+        let month = max(1, min(12, c.month ?? 1))
+        let day = max(1, min(31, c.day ?? 1))
+        let time = UInt16(((c.hour ?? 0) << 11) | ((c.minute ?? 0) << 5) | ((c.second ?? 0) / 2))
+        let date = UInt16(((year - 1980) << 9) | (month << 5) | day)
+        return (time, date)
     }
 
     private static func deflate(_ data: Data) -> Data? {
